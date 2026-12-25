@@ -72,7 +72,7 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .st-on{color:var(--up)} .st-idle{color:var(--watch)} .st-off{color:#64748b} .st-off:before{background:#fff;box-shadow:inset 0 0 0 2px currentColor} .st-err{color:var(--down)}
 .split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line2);gap:2px;min-width:110px}
 .split i{display:block;height:100%}
-.f-mua{background:var(--s1)} .f-bt{background:var(--s4)} .f-khac{background:var(--other)}
+.f-mua{background:var(--s1)} .f-bt{background:var(--s4)}
 .awsum{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;margin-bottom:12px}
 .awsum .l{font-size:12px;color:var(--ink2)} .awsum .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .awsum .d{font-size:12px;color:var(--ink2)}
@@ -238,35 +238,33 @@ function aggAware(brand,from,to){
   D.aw.rows.forEach(function(r){if(r[0]<i0||r[0]>i1)return;var c=D.aw.campaigns[r[1]];if(brand!=='ALL'&&c[0]!==brand)return;
     var k=r[1]+'|'+r[2],a=m[k]||(m[k]=[r[1],r[2],0,0]);a[2]+=r[3];a[3]+=r[4]});
   return Object.keys(m).map(function(k){var a=m[k],c=D.aw.campaigns[a[0]];
-    return {id:a[0],kind:a[1],brand:c[0],region:c[1],group:c[2],name:c[3],account:c[4],act:c[5],cid:c[6],posts:c[7]||[],status:c[8]||'',lastSpend:AWLAST[a[0]]||0,spend:a[2],result:a[1]==='reach'?a[3]/1000:a[3]}}).filter(function(x){return x.spend>0})}
+    return {id:a[0],kind:a[1],brand:c[0],region:c[1],group:c[2],name:c[3],account:c[4],act:c[5],cid:c[6],posts:c[7]||[],status:c[8]||'',lastSpend:AWLAST[a[0]]||0,spend:a[2],result:a[1]==='reach'?a[3]/1000:a[3]}}).filter(function(x){return x.spend>0&&x.group==='bt'})}
 function spendOf(l){return l.reduce(function(t,x){return t+x.spend},0)}
-function ofGroup(l,g){return l.filter(function(x){return x.group===g})}
 function campN(l){var o={};l.forEach(function(x){o[x.id]=x});return Object.keys(o).map(function(k){return o[k]})}
 function small(v){return v==null||!isFinite(v)?'—':nf0.format(v)+' đ'}
-function splitBar(m,b,k){var t=m+b+k||1;return '<div class="split" title="Mua '+pct(m/t)+' · Biết tin '+pct(b/t)+(k?' · Ngoài phễu '+pct(k/t):'')+'">'+[['f-mua',m],['f-bt',b],['f-khac',k]].map(function(x){return x[1]>0?'<i class="'+x[0]+'" style="width:'+(x[1]/t*100).toFixed(1)+'%"></i>':''}).join('')+'</div>'}
-function funnelLegend(k){return '<div class="legend"><span><span class="dot f-mua"></span>Phễu mua</span><span><span class="dot f-bt"></span>Phễu biết tin</span>'+(k?'<span><span class="dot f-khac"></span>Ngoài phễu</span>':'')+'</div>'}
+function splitBar(m,b){var t=m+b||1;return '<div class="split" title="Mua '+pct(m/t)+' · Biết tin '+pct(b/t)+'">'+[['f-mua',m],['f-bt',b]].map(function(x){return x[1]>0?'<i class="'+x[0]+'" style="width:'+(x[1]/t*100).toFixed(1)+'%"></i>':''}).join('')+'</div>'}
+function funnelLegend(){return '<div class="legend"><span><span class="dot f-mua"></span>Phễu mua</span><span><span class="dot f-bt"></span>Phễu biết tin</span></div>'}
 function funnelTable(all,aw){
-  if(!D.aw)return '';var bt=ofGroup(aw,'bt'),kh=ofGroup(aw,'khac'),hasK=kh.length>0;
-  function row(name,m,b,k,cls){var t=m+b+k;return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td title="'+full(t)+'">'+money(t)+'</td><td>'+money(m)+'</td><td title="'+full(b)+'">'+money(b)+'</td><td>'+pct(t?b/t:null)+'</td>'+(hasK?'<td>'+(k?money(k):'—')+'</td>':'')+'<td style="width:26%">'+splitBar(m,b,k)+'</td></tr>'}
-  var h='<div class="card"><h2>Chi tiêu theo phễu</h2><p class="hint">Phễu biết tin chỉ tổng hợp chi tiêu. Bấm tên thương hiệu để xem kết quả từng campaign.'+(hasK?' Ngoài phễu = tên campaign không có "mua" lẫn "biết" và tối ưu tin nhắn/mua: '+campN(kh).length+' campaign.':'')+'</p>'+awStale()+funnelLegend(hasK)+
-    '<div class="tbl-wrap"><table><thead><tr><th>Thương hiệu</th><th>Tổng chi</th><th>Phễu mua</th><th>Biết tin</th><th>% biết tin</th>'+(hasK?'<th>Ngoài phễu</th>':'')+'<th class="lft">Tỷ trọng</th></tr></thead><tbody>'+row('Tổng',spendOf(all),spendOf(bt),spendOf(kh),'total');
-  ORDER.forEach(function(b){if(!D.brands[b])return;var f=function(x){return x.brand===b},m=spendOf(all.filter(f)),a=spendOf(bt.filter(f)),k=spendOf(kh.filter(f));if(m+a+k<=0)return;
-    h+=row('<a href="#" class="go" data-b="'+b+'" style="font-weight:600;color:var(--brand)">'+esc(D.brands[b])+'</a>',m,a,k)});
+  if(!D.aw)return '';
+  function row(name,m,b,cls){var t=m+b;return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td title="'+full(t)+'">'+money(t)+'</td><td>'+money(m)+'</td><td title="'+full(b)+'">'+money(b)+'</td><td>'+pct(t?b/t:null)+'</td>'+'<td style="width:26%">'+splitBar(m,b)+'</td></tr>'}
+  var h='<div class="card"><h2>Chi tiêu theo phễu</h2><p class="hint">Phễu biết tin chỉ tổng hợp chi tiêu. Bấm tên thương hiệu để xem kết quả từng campaign.'+'</p>'+awStale()+funnelLegend()+
+    '<div class="tbl-wrap"><table><thead><tr><th>Thương hiệu</th><th>Tổng chi</th><th>Phễu mua</th><th>Biết tin</th><th>% biết tin</th>'+'<th class="lft">Tỷ trọng</th></tr></thead><tbody>'+row('Tổng',spendOf(all),spendOf(aw),'total');
+  ORDER.forEach(function(b){if(!D.brands[b])return;var f=function(x){return x.brand===b},m=spendOf(all.filter(f)),a=spendOf(aw.filter(f));if(m+a<=0)return;
+    h+=row('<a href="#" class="go" data-b="'+b+'" style="font-weight:600;color:var(--brand)">'+esc(D.brands[b])+'</a>',m,a)});
   return h+'</tbody></table></div></div>'}
-function awareTable(list,flagBad){
+function awareTable(list){
   var tot=spendOf(list),h='<div class="tbl-wrap"><table><thead><tr><th>Loại chiến dịch / campaign</th><th class="lft">Trạng thái</th><th>Chi tiêu</th><th>Kết quả</th><th>Chi phí/kết quả</th><th>% chi tiêu</th><th>Camp</th><th>Content</th></tr></thead><tbody>';
   AW_ORDER.forEach(function(k){var l=list.filter(function(x){return x.kind===k});if(!l.length)return;var K=AW_KIND[k],s=spendOf(l),key='aw|'+S.region+'|'+k,open=S.open[key]!==false;
-    h+='<tr class="clk" data-k="'+esc(key)+'" data-def="1"><td class="prog">'+(open?'▾ ':'▸ ')+'<b>'+K.l+'</b>'+(K.t?'<div class="muted" style="font-size:12px">'+K.t+'</div>':'')+(K.bad&&flagBad?'<div class="flag">Tên là biết tin nhưng đang '+K.l.toLowerCase()+', nên kiểm tra lại</div>':'')+'</td><td class="lft">'+onCount(l)+'</td><td title="'+full(s)+'">'+money(s)+'</td><td></td><td></td><td>'+pct(s/tot)+'</td><td>'+l.length+'</td><td></td></tr>';
+    h+='<tr class="clk" data-k="'+esc(key)+'" data-def="1"><td class="prog">'+(open?'▾ ':'▸ ')+'<b>'+K.l+'</b>'+(K.t?'<div class="muted" style="font-size:12px">'+K.t+'</div>':'')+(K.bad?'<div class="flag">Tên là biết tin nhưng đang '+K.l.toLowerCase()+', nên kiểm tra lại</div>':'')+'</td><td class="lft">'+onCount(l)+'</td><td title="'+full(s)+'">'+money(s)+'</td><td></td><td></td><td>'+pct(s/tot)+'</td><td>'+l.length+'</td><td></td></tr>';
     if(open)l.sort(function(a,b){return b.spend-a.spend}).forEach(function(c){var ap=k==='reach'?'≈ ':'';
       h+='<tr class="sub"><td>'+campLink(c)+(S.region==='Tổng'?' <span class="muted">· '+esc(c.region)+'</span>':'')+'</td><td class="lft">'+statusHtml(c)+'</td><td title="'+full(c.spend)+'">'+money(c.spend)+'</td><td>'+(K.r?ap+cnt(c.result)+' <span class="muted">'+K.r+'</span>':'—')+'</td><td>'+(K.r&&c.result?ap+small(c.spend/c.result)+'<span class="muted">/'+(k==='reach'?'1000 tiếp cận':K.r)+'</span>':'—')+'</td><td></td><td></td><td>'+contentLinks(c)+'</td></tr>'})});
   return h+'</tbody></table></div>'}
 function awareCard(aw,awPrev,buySpend){
-  if(!D.aw)return '';var bt=ofGroup(aw,'bt'),kh=ofGroup(aw,'khac'),s=spendOf(bt),k=spendOf(kh),t=s+k+buySpend;
-  var p=awPrev?spendOf(ofGroup(awPrev,'bt')):0,h='<div class="card"><h2>Phễu biết tin · '+(S.region==='Tổng'?'Tổng':esc(S.region))+'</h2><p class="hint">Kết quả lấy theo đúng mục tiêu tối ưu của từng nhóm quảng cáo trên Meta. Không tính vào lượt mua, giá lượt mua và đề xuất ngân sách.</p>';
+  if(!D.aw)return '';var s=spendOf(aw),t=s+buySpend;
+  var p=awPrev?spendOf(awPrev):0,h='<div class="card"><h2>Phễu biết tin · '+(S.region==='Tổng'?'Tổng':esc(S.region))+'</h2><p class="hint">Kết quả lấy theo đúng mục tiêu tối ưu của từng nhóm quảng cáo trên Meta. Không tính vào lượt mua, giá lượt mua và đề xuất ngân sách.</p>';
   h+=awStale();
-  if(!bt.length)h+='<div class="empty">Không có campaign biết tin có chi tiêu trong khoảng này.</div>';
-  else h+='<div class="awsum"><div><div class="l">Chi tiêu biết tin</div><div class="v" title="'+full(s)+'">'+money(s)+'</div><div class="d">'+(p?(s>=p?'▲ ':'▼ ')+nf0.format(Math.abs(s/p-1)*100)+'% vs kỳ trước':'kỳ trước: —')+'</div></div><div><div class="l">Tỷ trọng trên tổng chi '+money(t)+'</div><div class="v">'+pct(t?s/t:null)+'</div>'+splitBar(buySpend,s,k)+'</div><div><div class="l">Campaign</div><div class="v">'+campN(bt).length+'</div><div class="d">'+onCount(campN(bt))+'</div></div></div>'+awareTable(bt,true);
-  if(kh.length)h+='<h3 style="margin:18px 0 2px">Ngoài phễu · '+money(k)+'</h3><p class="hint">Tên campaign không có "mua" lẫn "biết", đang tối ưu tin nhắn/lượt mua. Không cộng vào phễu nào.</p>'+awareTable(kh,false);
+  if(!aw.length)h+='<div class="empty">Không có campaign biết tin có chi tiêu trong khoảng này.</div>';
+  else h+='<div class="awsum"><div><div class="l">Chi tiêu biết tin</div><div class="v" title="'+full(s)+'">'+money(s)+'</div><div class="d">'+(p?(s>=p?'▲ ':'▼ ')+nf0.format(Math.abs(s/p-1)*100)+'% vs kỳ trước':'kỳ trước: —')+'</div></div><div><div class="l">Tỷ trọng trên tổng chi '+money(t)+'</div><div class="v">'+pct(t?s/t:null)+'</div>'+splitBar(buySpend,s)+'</div><div><div class="l">Campaign</div><div class="v">'+campN(aw).length+'</div><div class="d">'+onCount(campN(aw))+'</div></div></div>'+awareTable(aw);
   return h+'</div>'}
 function sum(list){var s={spend:0,purchases:0,leads:0,n:list.length};list.forEach(function(x){s.spend+=x.spend;s.purchases+=x.purchases;s.leads+=x.leads});s.cpa=s.purchases?s.spend/s.purchases:null;s.cpl=s.leads?s.spend/s.leads:null;return s}
 function groupBy(list,key){var g={};list.forEach(function(x){(g[x[key]]=g[x[key]]||[]).push(x)});return Object.keys(g).map(function(k){var s=sum(g[k]);s.key=k;s.items=g[k];return s})}
